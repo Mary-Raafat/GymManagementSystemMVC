@@ -1,4 +1,5 @@
 using GymManagementSystem.BLL.Common;
+using GymManagementSystem.BLL.Images;
 using GymManagementSystem.BLL.Mapping;
 using GymManagementSystem.BLL.ViewModels.Members;
 using GymManagementSystem.DAL.Interfaces;
@@ -14,9 +15,13 @@ using System.Threading.Tasks;
 
 namespace GymManagementSystem.BLL.Services
 {
-    public class MemberService(IUnitOfWork unitOfWork, ILogger<MemberService> logger) : IMemberService
+    public class MemberService(
+        IUnitOfWork unitOfWork,
+        IImageService imageService,
+        ILogger<MemberService> logger) : IMemberService
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
+        private readonly IImageService _imageService = imageService;
         private readonly ILogger<MemberService> _logger = logger;
 
         public async Task<IEnumerable<MemberViewModel>> GetAllAsync(CancellationToken ct = default)
@@ -25,7 +30,10 @@ namespace GymManagementSystem.BLL.Services
             var members = await _unitOfWork.Members.GetAllAsync(cancellationToken: ct);
             return members.Select(m => m.ToViewModel());
         }
-        public async Task<Result> CreateAsync(CreateMemberViewModel viewModel, CancellationToken ct = default)
+        public async Task<Result> CreateAsync(
+            CreateMemberViewModel viewModel,
+            ImageUpload? photo = null,
+            CancellationToken ct = default)
         {
             var email = viewModel.Email.Trim().ToLowerInvariant();
             var phone = viewModel.Phone.Trim();
@@ -46,16 +54,55 @@ namespace GymManagementSystem.BLL.Services
             }
             var member = viewModel.ToEntity(name, email, phone); // ربط ال member بال view model
 
-            await _unitOfWork.Members.AddAsync(member, ct);
-            var rowsAffected = await _unitOfWork.CompleteAsync(ct);
-            if (rowsAffected == 0)
+            // هل معانا صورة؟ لو أيوه بنحفظها الأول وناخد المفتاح النسبي
+            string? savedImageKey = null;
+            if (photo is not null)
             {
-                _logger.LogError("Failed to persist new member {Email} in the database.", email);
+                var saveResult = await _imageService.SaveAsync(photo, ImageCategories.Members, ct);
+
+                if (saveResult.IsFailure)
+                {
+                    _logger.LogWarning(
+                        "Member creation failed while saving the photo: {Error}",
+                        saveResult.ErrorMessage);
+
+                    return Result.Failure(
+                        saveResult.ErrorMessage ?? "Failed to save the photo.",
+                        "Photo");
+                }
+
+                savedImageKey = saveResult.Data;
+                member.Photo = savedImageKey;
+            }
+
+            try
+            {
+                await _unitOfWork.Members.AddAsync(member, ct);
+                var rowsAffected = await _unitOfWork.CompleteAsync(ct);
+
+                if (rowsAffected == 0)
+                {
+                    _logger.LogError("Failed to persist new member {Email} in the database.", email);
+                    await DeleteImageQuietlyAsync(savedImageKey, ct);
+                    return Result.Failure("Failed to add member.");
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                await DeleteImageQuietlyAsync(savedImageKey, CancellationToken.None);
+                throw;
+            }
+            catch (Exception exception)
+            {
+                // الصورة اتحفظت والـ DB فشل → نمسحها فورًا بدل ما تفضل ملف يتيم
+                _logger.LogError(exception, "Failed to persist new member {Email} in the database.", email);
+                await DeleteImageQuietlyAsync(savedImageKey, ct);
                 return Result.Failure("Failed to add member.");
             }
 
             _logger.LogInformation("Member created successfully with ID: {MemberId}", member.ID);
             return Result.Success();
+
         }
 
         public async Task<MemberDetailsViewModel?> GetDetailsAsync(int id, CancellationToken cancellationToken = default)
@@ -115,7 +162,10 @@ namespace GymManagementSystem.BLL.Services
             return member.ToEditViewModel();
         }
 
-        public async Task<Result> UpdateAsync(EditMemberViewModel viewModel, CancellationToken cancellationToken)
+        public async Task<Result> UpdateAsync(
+            EditMemberViewModel viewModel,
+            ImageUpload? photo = null,
+            CancellationToken cancellationToken = default)
         {
             _logger.LogInformation("Attempting to update member ID: {MemberId}", viewModel.Id);
 
@@ -138,7 +188,7 @@ namespace GymManagementSystem.BLL.Services
                                    member.Address.Street != normalizedStreet ||
                                    member.Address.BuildingNumber != viewModel.BuildingNumber;
 
-            if (!isEmailChanged && !isPhoneChanged && !isAddressChanged)
+            if (!isEmailChanged && !isPhoneChanged && !isAddressChanged && photo is null)
             {
                 _logger.LogInformation("No changes detected for member ID: {MemberId}", viewModel.Id);
                 return Result.Failure("No changes were made.");
@@ -156,6 +206,30 @@ namespace GymManagementSystem.BLL.Services
                 return Result.Failure("Phone number already exists.", nameof(viewModel.Phone));
             }
 
+            // لو في صورة جديدة: نحفظها أولًا (قبل ما نغيّر أي حاجة في الداتابيز)،
+            // ولو فشل الحفظ نرجع فورًا والعضو القديم زي ما هو.
+            string? newImageKey = null;
+            if (photo is not null)
+            {
+                var saveResult = await _imageService.SaveAsync(photo, ImageCategories.Members, cancellationToken);
+
+                if (saveResult.IsFailure)
+                {
+                    _logger.LogWarning(
+                        "Member update failed while saving the new photo for {MemberId}: {Error}",
+                        viewModel.Id,
+                        saveResult.ErrorMessage);
+
+                    return Result.Failure(
+                        saveResult.ErrorMessage ?? "Failed to save the photo.",
+                        nameof(EditMemberViewModel.PhotoUrl));
+                }
+
+                newImageKey = saveResult.Data;
+            }
+
+            var previousImageKey = member.Photo;
+
             member.Email = normalizedEmail;
             member.Phone = normalizedPhone;
             member.Address = new Address
@@ -165,13 +239,37 @@ namespace GymManagementSystem.BLL.Services
                 BuildingNumber = viewModel.BuildingNumber
             };
 
-            _unitOfWork.Members.Update(member);
-            var rowsAffected = await _unitOfWork.CompleteAsync(cancellationToken);
-            if (rowsAffected == 0)
+            // الصورة الجديدة متتخزّنة في الـ entity قبل الحفظ، والقديمة لسه محفوظة في previousImageKey
+            if (newImageKey is not null)
+                member.Photo = newImageKey;
+
+            try
             {
-                _logger.LogError("Failed to persist updates for member ID: {MemberId}", viewModel.Id);
+                _unitOfWork.Members.Update(member);
+                var rowsAffected = await _unitOfWork.CompleteAsync(cancellationToken);
+
+                if (rowsAffected == 0)
+                {
+                    _logger.LogError("Failed to persist updates for member ID: {MemberId}", viewModel.Id);
+                    await RestoreImageAfterFailedUpdateAsync(newImageKey, cancellationToken);
+                    return Result.Failure("Failed to update member.");
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                await RestoreImageAfterFailedUpdateAsync(newImageKey, CancellationToken.None);
+                throw;
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(exception, "Failed to persist updates for member ID: {MemberId}", viewModel.Id);
+                await RestoreImageAfterFailedUpdateAsync(newImageKey, cancellationToken);
                 return Result.Failure("Failed to update member.");
             }
+
+            // الـ DB اتحدّث بنجاح → نمسح الصورة القديمة (best-effort، والتنظيف الدوري شبكة الأمان)
+            if (newImageKey is not null && !string.IsNullOrWhiteSpace(previousImageKey))
+                await DeleteImageQuietlyAsync(previousImageKey, cancellationToken);
 
             _logger.LogInformation("Member ID: {MemberId} updated successfully.", viewModel.Id);
             return Result.Success();
@@ -200,22 +298,65 @@ namespace GymManagementSystem.BLL.Services
                 return Result.Failure("Cannot delete member with active bookings.");
             }
 
+            var imageKey = member.Photo;
+
             if (member.HealthRecord != null)
             {
                 member.HealthRecord.IsDeleted = true;
                 member.HealthRecord.DeletedAt = DateTime.UtcNow;
             }
 
+            // الـ soft delete لسه بيسيب الصف في الداتابيز، فبنفضّي مرجع الصورة
+            // عشان ميفضلش مؤشر على ملف هنحذفه في نفس العملية.
+            member.Photo = null;
+
             await _unitOfWork.Members.SoftDeleteAsync(member, cancellationToken);
             var rowsAffected = await _unitOfWork.CompleteAsync(cancellationToken);
             if (rowsAffected == 0)
             {
                 _logger.LogError("Failed to soft delete member ID: {MemberId}", id);
+                member.Photo = imageKey; // رجّعنا الـ in-memory state لأن مفيش حاجة اتغيّرت فعليًا
                 return Result.Failure("Failed to delete member.");
             }
 
+            // الصورة مبقاش ليها صاحب → نمسحها من القرص
+            await DeleteImageQuietlyAsync(imageKey, cancellationToken);
+
             _logger.LogInformation("Member ID: {MemberId} deleted successfully.", id);
             return Result.Success();
+        }
+
+        // لو الـ DB فشل بعد حفظ الصورة الجديدة، نرجّع الحالة القديمة ونمسح الملف الجديد
+        // بدل ما يفضل ملف يتيم على القرص.
+        private async Task RestoreImageAfterFailedUpdateAsync(string? newKey, CancellationToken ct)
+        {
+            await DeleteImageQuietlyAsync(newKey, ct);
+        }
+
+        // تنظيف best-effort: لو الحذف فشل بنسجّل وبنكمل، والتنظيف الدوري هو شبكة الأمان
+        private async Task DeleteImageQuietlyAsync(string? storageKey, CancellationToken ct)
+        {
+            if (string.IsNullOrWhiteSpace(storageKey))
+                return;
+
+            try
+            {
+                var deleteResult = await _imageService.DeleteAsync(storageKey, ct);
+                if (deleteResult.IsFailure)
+                {
+                    _logger.LogWarning(
+                        "Could not remove image {StorageKey} after a failed member save: {Error}",
+                        storageKey,
+                        deleteResult.ErrorMessage);
+                }
+            }
+            catch (Exception exception)
+            {
+                _logger.LogWarning(
+                    exception,
+                    "Exception while removing image {StorageKey} after a failed member save.",
+                    storageKey);
+            }
         }
     }
 }

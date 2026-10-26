@@ -1,3 +1,4 @@
+using GymManagementSystem.BLL.Images;
 using GymManagementSystem.BLL.Services;
 using GymManagementSystem.BLL.ViewModels;
 using GymManagementSystem.BLL.ViewModels.Members;
@@ -21,11 +22,12 @@ namespace GymManagementSystem.PL.Controllers
             return View();
         }
 
-
-
-
         [HttpPost]
-        public async Task<IActionResult> Create(CreateMemberViewModel viewModel)
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(
+            CreateMemberViewModel viewModel,
+            IFormFile? photo,
+            CancellationToken cancellationToken)
         {
 
             if (!ModelState.IsValid)
@@ -33,7 +35,19 @@ namespace GymManagementSystem.PL.Controllers
                 return View(viewModel);
             }
 
-            var result = await memberService.CreateAsync(viewModel);
+            // الـ BLL مش عارف ASP.NET، فالتحويل من IFormFile لـ ImageUpload بيحصل هنا
+            await using var photoStream = photo?.OpenReadStream();
+
+            var upload = photo is not null && photoStream is not null
+                ? new ImageUpload
+                {
+                    Content = photoStream,
+                    FileName = photo.FileName,
+                    Length = photo.Length
+                }
+                : null;
+
+            var result = await memberService.CreateAsync(viewModel, upload, cancellationToken);
             if (result.IsFailure)
             {
                 ModelState.AddModelError(result.PropertyName ?? string.Empty, result.ErrorMessage ?? "An unexpected error occurred.");
@@ -79,13 +93,29 @@ namespace GymManagementSystem.PL.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(EditMemberViewModel viewModel, CancellationToken cancellationToken)
+        public async Task<IActionResult> Edit(
+            EditMemberViewModel viewModel,
+            IFormFile? photo,
+            CancellationToken cancellationToken)
         {
             if (!ModelState.IsValid)
             {
                 return View(viewModel);
             }
-            var result = await memberService.UpdateAsync(viewModel, cancellationToken);
+
+            // نفس تحويل IFormFile → ImageUpload اللي في Create
+            await using var photoStream = photo?.OpenReadStream();
+
+            var upload = photo is not null && photoStream is not null
+                ? new ImageUpload
+                {
+                    Content = photoStream,
+                    FileName = photo.FileName,
+                    Length = photo.Length
+                }
+                : null;
+
+            var result = await memberService.UpdateAsync(viewModel, upload, cancellationToken);
             if (result.IsFailure)
             {
                 if (!string.IsNullOrEmpty(result.PropertyName))

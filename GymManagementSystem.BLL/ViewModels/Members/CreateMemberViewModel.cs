@@ -50,6 +50,5 @@ namespace GymManagementSystem.BLL.ViewModels.Members
 
         [Required(ErrorMessage = "Health record is required")]
         public CreateHealthRecordViewModel HealthRecordViewModel { get; set; } = default!;
-
     }
 }

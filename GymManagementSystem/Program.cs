@@ -7,6 +7,7 @@ using GymManagementSystem.Dbcontexts;
 using GymManagementSystem.DAL;
 using GymManagementSystem.BLL.Services;
 using Serilog;
+using Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,6 +22,8 @@ builder.Host.UseSerilog((context, configuration) =>
 
 builder.Services.AddGymManagementSystemDAL(builder.Configuration.GetConnectionString("DefaultConnection")!);
 builder.Services.AddGymManagementSystemBLL();
+builder.Services.AddGymManagementSystemInfrastructure();
+
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();

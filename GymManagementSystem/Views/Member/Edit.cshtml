@@ -11,12 +11,12 @@
                     <div class="card card-details border-0 p-2 shadow">
                         <div class="card-body text-center">
                             <div class="text-center mt-3">
-                                <img src="~/images/@Model.PhotoUrl" alt="@Model.Name" class="rounded-circle"
+                                <img src="@(string.IsNullOrEmpty(Model.PhotoUrl) ? Url.Content("~/images/logo.jpg") : Url.Content("~/images/" + Model.PhotoUrl))" alt="@Model.Name" class="rounded-circle"
                                      style="width: 120px; height: 120px; object-fit: cover; border: 3px solid #fff; margin-top: -60px;" />
                             </div>
                             <div class="card-body text-center">
                                 <partial name="_TempDataAlert" />
-                                <form asp-controller="Member" asp-action="Edit" method="post">
+                                <form asp-controller="Member" asp-action="Edit" method="post" enctype="multipart/form-data">
                                     <div class="mt-4 text-start">
                                         <div class="row g-3">
                                             <div class="col-12">
@@ -25,6 +25,10 @@
                                                     <input type="hidden" asp-for="Id" />
                                                     <input type="hidden" asp-for="Name" />
                                                     <input type="hidden" asp-for="PhotoUrl" />
+
+                                                    <small class="text-muted d-block mb-1">New Photo (optional)</small>
+                                                    <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="form-control" />
+                                                    <span class="text-danger">@Html.ValidationMessage("PhotoUrl")</span>
 
                                                     <small class="text-muted d-block mb-1">Email</small>
                                                     <input asp-for="Email" class="form-control" />

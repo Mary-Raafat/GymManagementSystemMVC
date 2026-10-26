@@ -38,8 +38,8 @@
                                         <span class="avatar">
                                             @if (!string.IsNullOrEmpty(member.PhotoUrl))
                                             {
-                                                <img src="~/images/User.jpg" alt="Avatar" class="rounded-circle"
-                                                     style="width: 40px; height: 40px;" />
+                                                <img src="~/images/@member.PhotoUrl" alt="@member.Name" class="rounded-circle"
+                                                     style="width: 40px; height: 40px; object-fit: cover;" />
                                             }
                                             else
                                             {

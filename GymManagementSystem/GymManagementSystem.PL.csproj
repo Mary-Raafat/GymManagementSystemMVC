@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\GymManagementSystem.BLL\GymManagementSystem.BLL.csproj" />
+    <ProjectReference Include="..\Infrastructure\Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>
