@@ -1,4 +1,5 @@
 ﻿using GymManagementSystem.DAL.Enums;
+using GymManagementSystem.DAL.Identity;
 using GymManagementSystem.DAL.Models.ValueOfObjects;
 using System;
 using System.Collections.Generic;
@@ -18,5 +19,8 @@ namespace GymManagementSystem.DAL.Models
         //you can convert it into string by hasConversion 
 
         public Address Address { get; set; }=null!;
+
+        public int AppUserId { get; set; }
+        public AppUser AppUser { get; set; } = null!;
     }
 }

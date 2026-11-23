@@ -1,10 +1,12 @@
 using GymManagementSystem.DAL.Implementation;
+using GymManagementSystem.DAL.Identity;
 using GymManagementSystem.DAL.Interceptors;
 using GymManagementSystem.DAL.Repositories;
 using GymManagementSystem.Dbcontexts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 using GymManagementSystem.DAL.Interfaces;
+using Microsoft.AspNetCore.Identity;
 
 namespace GymManagementSystem.DAL
 {
@@ -19,6 +21,16 @@ namespace GymManagementSystem.DAL
                 optionsBuilder.AddInterceptors(interceptor);
                 optionsBuilder.UseSqlServer(connectionString);
             });
+
+            services.AddIdentity<AppUser, AppRole>(options =>
+            {
+                options.Password.RequireDigit           = true;
+                options.Password.RequiredLength         = 8;
+                options.Password.RequireNonAlphanumeric = true;
+                options.Password.RequireUppercase       = true;
+            })
+            .AddEntityFrameworkStores<GymContext>()
+            .AddDefaultTokenProviders();
 
             //Dependency Injection
             services.AddScoped<IPlanRepository, PlanRepository>();

@@ -1,14 +1,16 @@
 using GymManagementSystem.Configurations;
 using GymManagementSystem.DAL.Configurations;
+using GymManagementSystem.DAL.Identity;
 using GymManagementSystem.DAL.Interceptors;
 using GymManagementSystem.DAL.Models;
 using GymManagementSystem.Models;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection;
 
 namespace GymManagementSystem.Dbcontexts
 { 
-    public class GymContext:DbContext
+    public class GymContext:IdentityDbContext<AppUser, AppRole,int>
     {
        public GymContext(DbContextOptions<GymContext> options) : base(options)
         {
@@ -19,9 +21,10 @@ namespace GymManagementSystem.Dbcontexts
         {
             //modelBuilder.ApplyConfiguration(new PlanConfiguration()); //object from the class configuration
             modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
+            base.OnModelCreating(modelBuilder);
         }
         public DbSet<Plan> Plans { get; set; }
-        public DbSet<User> Users { get; set; }
+        public DbSet<User> GymUsers { get; set; }
         public DbSet<Category> Categories { get; set; }
 
         public DbSet<Member> Members => Set<Member>();

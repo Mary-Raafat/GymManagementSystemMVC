@@ -72,7 +72,7 @@ namespace GymManagementSystem.DAL.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "Users",
+                name: "GymUsers",
                 columns: table => new
                 {
                     ID = table.Column<int>(type: "int", nullable: false)
@@ -97,7 +97,7 @@ namespace GymManagementSystem.DAL.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Users", x => x.ID);
+                    table.PrimaryKey("PK_GymUsers", x => x.ID);
                     table.CheckConstraint("CK_User_Phone", "LEN([Phone]) = 11 AND ([Phone] LIKE '010%' OR [Phone] LIKE '011%' OR [Phone] LIKE '012%' OR [Phone] LIKE '015%')");
                 });
 
@@ -122,9 +122,9 @@ namespace GymManagementSystem.DAL.Migrations
                     table.CheckConstraint("CK_HealthRecord_Height", "[Height] > 0");
                     table.CheckConstraint("CK_HealthRecord_Weight", "[Weight] > 0");
                     table.ForeignKey(
-                        name: "FK_HealthRecords_Users_MemberId",
+                        name: "FK_HealthRecords_GymUsers_MemberId",
                         column: x => x.MemberId,
-                        principalTable: "Users",
+                        principalTable: "GymUsers",
                         principalColumn: "ID",
                         onDelete: ReferentialAction.Cascade);
                 });
@@ -155,9 +155,9 @@ namespace GymManagementSystem.DAL.Migrations
                         principalColumn: "ID",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_Memberships_Users_MemberId",
+                        name: "FK_Memberships_GymUsers_MemberId",
                         column: x => x.MemberId,
-                        principalTable: "Users",
+                        principalTable: "GymUsers",
                         principalColumn: "ID",
                         onDelete: ReferentialAction.Cascade);
                 });
@@ -191,9 +191,9 @@ namespace GymManagementSystem.DAL.Migrations
                         principalColumn: "ID",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_Sessions_Users_TrainerId",
+                        name: "FK_Sessions_GymUsers_TrainerId",
                         column: x => x.TrainerId,
-                        principalTable: "Users",
+                        principalTable: "GymUsers",
                         principalColumn: "ID",
                         onDelete: ReferentialAction.Cascade);
                 });
@@ -224,9 +224,9 @@ namespace GymManagementSystem.DAL.Migrations
                         principalColumn: "ID",
                         onDelete: ReferentialAction.NoAction);
                     table.ForeignKey(
-                        name: "FK_Bookings_Users_MemberId",
+                        name: "FK_Bookings_GymUsers_MemberId",
                         column: x => x.MemberId,
-                        principalTable: "Users",
+                        principalTable: "GymUsers",
                         principalColumn: "ID",
                         onDelete: ReferentialAction.NoAction);
                 });
@@ -269,14 +269,14 @@ namespace GymManagementSystem.DAL.Migrations
                 column: "TrainerId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Users_Email",
-                table: "Users",
+                name: "IX_GymUsers_Email",
+                table: "GymUsers",
                 column: "Email",
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_Users_Phone",
-                table: "Users",
+                name: "IX_GymUsers_Phone",
+                table: "GymUsers",
                 column: "Phone",
                 unique: true);
         }
@@ -300,7 +300,7 @@ namespace GymManagementSystem.DAL.Migrations
                 name: "Categories");
 
             migrationBuilder.DropTable(
-                name: "Users");
+                name: "GymUsers");
 
             migrationBuilder.DropColumn(
                 name: "DeletedAt",

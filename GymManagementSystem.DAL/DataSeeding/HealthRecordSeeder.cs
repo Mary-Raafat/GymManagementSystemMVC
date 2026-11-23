@@ -17,7 +17,7 @@ namespace GymManagementSystem.DAL.Data
             if (await context.HealthRecords.AnyAsync())
                 return;
 
-            var members = await context.Users
+            var members = await context.GymUsers
                 .OfType<Member>()
                 .ToListAsync();
 

@@ -16,9 +16,9 @@ namespace GymManagementSystem.DAL.Repositories
         private readonly GymContext _context = context;
 
         public Task<bool> IsEmailTakenAsync(string email, int? excludeId = null, CancellationToken ct = default)
-            => _context.Users.AnyAsync(u => u.Email == email && (excludeId == null || u.ID != excludeId), ct);
+            => _context.GymUsers.AnyAsync(u => u.Email == email && (excludeId == null || u.ID != excludeId), ct);
 
         public Task<bool> IsPhoneTakenAsync(string phone, int? excludeId = null, CancellationToken ct = default)
-            => _context.Users.AnyAsync(u => u.Phone == phone && (excludeId == null || u.ID != excludeId), ct);
+            => _context.GymUsers.AnyAsync(u => u.Phone == phone && (excludeId == null || u.ID != excludeId), ct);
     }
 }

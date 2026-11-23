@@ -1,13 +1,13 @@
-using GymManagementSystem.DAL.Data;
-using GymManagementSystem.DAL.Implementation;
-using GymManagementSystem.DAL.Interceptors;
-using GymManagementSystem.DAL.Repositories;
-using Microsoft.EntityFrameworkCore;
-using GymManagementSystem.Dbcontexts;
-using GymManagementSystem.DAL;
 using GymManagementSystem.BLL.Services;
-using Serilog;
+using GymManagementSystem.DAL;
+using GymManagementSystem.DAL.Data;
+using GymManagementSystem.DAL.Identity;
+using GymManagementSystem.Dbcontexts;
 using Infrastructure;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Serilog;
+using System.Security.Principal;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -47,6 +47,7 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllerRoute(
@@ -55,9 +56,16 @@ app.MapControllerRoute(
 
 using (var scope = app.Services.CreateScope())
 {
-    var context = scope.ServiceProvider.GetRequiredService<GymContext>();
-    await context.Database.MigrateAsync();// Apply any pending migrations
-    await DataSeeder.SeedDataAsync(context);
+
+    var context     = scope.ServiceProvider.GetRequiredService<GymContext>();
+    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+    await context.Database.MigrateAsync();
+    //ليه مش بنبعت GymContext بس?
+    //    لأن فيه فرق بين:
+    //-DbContext: لإضافة البيانات والتعامل مع الجداول مباشرة.
+    //-UserManager: لإدارة المستخدمين من خلال Identity، مع تطبيق قواعدها الأمنية.
+    await DataSeeder.SeedDataAsync(context, userManager);
+
 }
 
 app.Run();

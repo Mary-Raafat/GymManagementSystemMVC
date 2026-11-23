@@ -303,7 +303,7 @@ namespace GymManagementSystem.DAL.Migrations
                     b.HasIndex("Phone")
                         .IsUnique();
 
-                    b.ToTable("Users", t =>
+                    b.ToTable("GymUsers", t =>
                         {
                             t.HasCheckConstraint("CK_User_Phone", "LEN([Phone]) = 11 AND ([Phone] LIKE '010%' OR [Phone] LIKE '011%' OR [Phone] LIKE '012%' OR [Phone] LIKE '015%')");
                         });
@@ -495,7 +495,7 @@ namespace GymManagementSystem.DAL.Migrations
 
                             b1.HasKey("UserID");
 
-                            b1.ToTable("Users");
+                            b1.ToTable("GymUsers");
 
                             b1.WithOwner()
                                 .HasForeignKey("UserID");

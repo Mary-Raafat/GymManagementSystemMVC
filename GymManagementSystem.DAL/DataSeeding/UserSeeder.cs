@@ -1,126 +1,122 @@
-﻿using GymManagementSystem.DAL.Enums;
+using GymManagementSystem.DAL.Enums;
+using GymManagementSystem.DAL.Identity;
 using GymManagementSystem.DAL.Models;
 using GymManagementSystem.DAL.Models.ValueOfObjects;
 using GymManagementSystem.Dbcontexts;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace GymManagementSystem.DAL.Data
 {
-    public static class UserSeeder
+    public static class GymUserseeder
     {
-        public static async Task SeedUsers(GymContext context)
+        public static async Task SeedGymUsers(GymContext context, UserManager<AppUser> userManager)
         {
-            var members = await context.Users.OfType<Member>().ToListAsync();
-
-            Console.WriteLine(members.Count);
-            if (await context.Users.AnyAsync())
+            if (await context.GymUsers.AnyAsync())
                 return;
-
-            var users = new List<User>
-        {
-            new Member
+           
+            // كل entry فيه AppUser + Password + GymUser مربوطين ببعض
+            var seedData = new[]
             {
-                Name = "Ahmed Mohamed",
-                Email = "ahmed@gmail.com",
-                Phone = "01012345678",
-                DateOfBirth = new DateOnly(2002, 5, 10),
-                Gender = Gender.Male,
-                JoinDate = DateTime.Now,
-
-                Photo = "member1.jpg",
-
-                Address = new Address
+                new
                 {
-                    City = "Mansoura",
-                    Street = "El Gomhoria",
-                    BuildingNumber = 15
-                }
-            },
+                    AppUser  = new AppUser { UserName = "ahmed@gmail.com", Email = "ahmed@gmail.com", IsActive = true },
+                    Password = "P@ssw0rd123",
+                    GymUser  = (User)new Member
+                    {
+                        Name        = "Ahmed Mohamed",
+                        Email       = "ahmed@gmail.com",
+                        Phone       = "01012345678",
+                        DateOfBirth = new DateOnly(2002, 5, 10),
+                        Gender      = Gender.Male,
+                        JoinDate    = DateTime.Now,
+                        Photo       = "member1.jpg",
+                        Address     = new Address { City = "Mansoura", Street = "El Gomhoria", BuildingNumber = 15 }
+                    }
+                },
+                new
+                {
+                    AppUser  = new AppUser { UserName = "sara@gmail.com", Email = "sara@gmail.com", IsActive = true },
+                    Password = "P@ssw0rd123",
+                    GymUser  = (User)new Member
+                    {
+                        Name        = "Sara Ali",
+                        Email       = "sara@gmail.com",
+                        Phone       = "01123456789",
+                        DateOfBirth = new DateOnly(2001, 8, 20),
+                        Gender      = Gender.Female,
+                        JoinDate    = DateTime.Now,
+                        Photo       = "member2.jpg",
+                        Address     = new Address { City = "Cairo", Street = "Nasr City", BuildingNumber = 20 }
+                    }
+                },
+                new
+                {
+                    AppUser  = new AppUser { UserName = "omar@gmail.com", Email = "omar@gmail.com", IsActive = true },
+                    Password = "P@ssw0rd123",
+                    GymUser  = (User)new Member
+                    {
+                        Name        = "Omar Hassan",
+                        Email       = "omar@gmail.com",
+                        Phone       = "01234567890",
+                        DateOfBirth = new DateOnly(2000, 12, 5),
+                        Gender      = Gender.Male,
+                        JoinDate    = DateTime.Now,
+                        Photo       = "member3.jpg",
+                        Address     = new Address { City = "Alexandria", Street = "Smouha", BuildingNumber = 9 }
+                    }
+                },
+                new
+                {
+                    AppUser  = new AppUser { UserName = "trainer1@gmail.com", Email = "trainer1@gmail.com", IsActive = true },
+                    Password = "P@ssw0rd123",
+                    GymUser  = (User)new Trainer
+                    {
+                        Name        = "Mohamed Adel",
+                        Email       = "trainer1@gmail.com",
+                        Phone       = "01512345678",
+                        DateOfBirth = new DateOnly(1994, 3, 15),
+                        Gender      = Gender.Male,
+                        HireDate    = DateTime.Now,
+                        Speciality  = Speciality.Bodybuilding,
+                        Address     = new Address { City = "Mansoura", Street = "Toriel", BuildingNumber = 30 }
+                    }
+                },
+                new
+                {
+                    AppUser  = new AppUser { UserName = "trainer2@gmail.com", Email = "trainer2@gmail.com", IsActive = true },
+                    Password = "P@ssw0rd123",
+                    GymUser  = (User)new Trainer
+                    {
+                        Name        = "Mona Samy",
+                        Email       = "trainer2@gmail.com",
+                        Phone       = "01087654321",
+                        DateOfBirth = new DateOnly(1996, 11, 8),
+                        Gender      = Gender.Female,
+                        HireDate    = DateTime.Now,
+                        Speciality  = Speciality.Bodybuilding,
+                        Address     = new Address { City = "Cairo", Street = "Heliopolis", BuildingNumber = 12 }
+                    }
+                },
+            };
 
-            new Member
+            foreach (var entry in seedData)
             {
-                Name = "Sara Ali",
-                Email = "sara@gmail.com",
-                Phone = "01123456789",
-                DateOfBirth = new DateOnly(2001, 8, 20),
-                Gender = Gender.Female,
-                JoinDate = DateTime.Now,
-
-                Photo = "member2.jpg",
-
-                Address = new Address
+                // 1. أنشئ AppUser أولاً عشان يتولّد الـ Id
+                var result = await userManager.CreateAsync(entry.AppUser, entry.Password);
+                if (!result.Succeeded)
                 {
-                    City = "Cairo",
-                    Street = "Nasr City",
-                    BuildingNumber = 20
+                    var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+                    throw new Exception($"Failed to create AppUser '{entry.AppUser.UserName}': {errors}");
                 }
-            },
 
-            new Member
-            {
-                Name = "Omar Hassan",
-                Email = "omar@gmail.com",
-                Phone = "01234567890",
-                DateOfBirth = new DateOnly(2000, 12, 5),
-                Gender = Gender.Male,
-                JoinDate = DateTime.Now,
-
-                Photo = "member3.jpg",
-
-                Address = new Address
-                {
-                    City = "Alexandria",
-                    Street = "Smouha",
-                    BuildingNumber = 9
-                }
-            },
-
-            new Trainer
-            {
-                Name = "Mohamed Adel",
-                Email = "trainer1@gmail.com",
-                Phone = "01512345678",
-                DateOfBirth = new DateOnly(1994, 3, 15),
-                Gender = Gender.Male,
-                HireDate = DateTime.Now,
-
-                Speciality = Speciality.Bodybuilding,
-
-                Address = new Address
-                {
-                    City = "Mansoura",
-                    Street = "Toriel",
-                    BuildingNumber = 30
-                }
-            },
-
-            new Trainer
-            {
-                Name = "Mona Samy",
-                Email = "trainer2@gmail.com",
-                Phone = "01087654321",
-                DateOfBirth = new DateOnly(1996, 11, 8),
-                Gender = Gender.Female,
-                HireDate = DateTime.Now,
-
-                Speciality = Speciality.Bodybuilding,
-
-                Address = new Address
-                {
-                    City = "Cairo",
-                    Street = "Heliopolis",
-                    BuildingNumber = 12
-                }
+                // 2. اربط الـ GymUser بالـ AppUser.Id اللي اتولّد
+                entry.GymUser.AppUserId = entry.AppUser.Id;
+                await context.GymUsers.AddAsync(entry.GymUser);
             }
-        };
 
-            await context.Users.AddRangeAsync(users);
             await context.SaveChangesAsync();
         }
     }
 }
+

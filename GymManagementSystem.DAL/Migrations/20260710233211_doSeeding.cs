@@ -15,7 +15,7 @@ namespace GymManagementSystem.DAL.Migrations
                 table: "Bookings");
 
             migrationBuilder.DropForeignKey(
-                name: "FK_Bookings_Users_MemberId",
+                name: "FK_Bookings_GymUsers_MemberId",
                 table: "Bookings");
 
             migrationBuilder.AddForeignKey(
@@ -26,10 +26,10 @@ namespace GymManagementSystem.DAL.Migrations
                 principalColumn: "ID");
 
             migrationBuilder.AddForeignKey(
-                name: "FK_Bookings_Users_MemberId",
+                name: "FK_Bookings_GymUsers_MemberId",
                 table: "Bookings",
                 column: "MemberId",
-                principalTable: "Users",
+                principalTable: "GymUsers",
                 principalColumn: "ID");
         }
 
@@ -41,7 +41,7 @@ namespace GymManagementSystem.DAL.Migrations
                 table: "Bookings");
 
             migrationBuilder.DropForeignKey(
-                name: "FK_Bookings_Users_MemberId",
+                name: "FK_Bookings_GymUsers_MemberId",
                 table: "Bookings");
 
             migrationBuilder.AddForeignKey(
@@ -53,10 +53,10 @@ namespace GymManagementSystem.DAL.Migrations
                 onDelete: ReferentialAction.Cascade);
 
             migrationBuilder.AddForeignKey(
-                name: "FK_Bookings_Users_MemberId",
+                name: "FK_Bookings_GymUsers_MemberId",
                 table: "Bookings",
                 column: "MemberId",
-                principalTable: "Users",
+                principalTable: "GymUsers",
                 principalColumn: "ID",
                 onDelete: ReferentialAction.Cascade);
         }

@@ -1,22 +1,17 @@
-﻿using GymManagementSystem.Dbcontexts;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using GymManagementSystem.DAL.Identity;
+using GymManagementSystem.Dbcontexts;
+using Microsoft.AspNetCore.Identity;
 
 namespace GymManagementSystem.DAL.Data
 {
     public static class DataSeeder
     {
-        public static async Task SeedDataAsync(GymContext dbcontext)
+        public static async Task SeedDataAsync(GymContext dbcontext, UserManager<AppUser> userManager)
         {
-
             await PlanSeeder.SeedDataAsync(dbcontext);
             await CategorySeeder.SeedCategories(dbcontext);
-            await UserSeeder.SeedUsers(dbcontext);
+            await GymUserseeder.SeedGymUsers(dbcontext, userManager);
             await HealthRecordSeeder.SeedHealthRecords(dbcontext);
-
         }
     }
 }

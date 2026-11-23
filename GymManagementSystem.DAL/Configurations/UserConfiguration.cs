@@ -1,4 +1,4 @@
-﻿using GymManagementSystem.DAL.Models;
+using GymManagementSystem.DAL.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using System;
@@ -33,11 +33,13 @@ namespace GymManagementSystem.DAL.Configurations
                 t.Property(m=>m.BuildingNumber).HasColumnName("BuildingNumber"); 
             });
 
+            builder.HasOne(t => t.AppUser)
+                .WithOne(t => t.UserProfile)
+                .HasForeignKey<User>(t => t.AppUserId)
+                .OnDelete(DeleteBehavior.Cascade);
 
-            builder.HasIndex(t => t.Email).IsUnique();
-            builder.HasIndex(t => t.Phone).IsUnique();
 
-            builder.ToTable(t =>
+            builder.ToTable("GymUsers", t =>
             {
                 t.HasCheckConstraint(
                     "CK_User_Phone",
@@ -48,6 +50,9 @@ namespace GymManagementSystem.DAL.Configurations
                     "[Phone] LIKE '015%')"
                 );
             });
+
+            builder.HasIndex(t => t.Email).IsUnique();
+            builder.HasIndex(t => t.Phone).IsUnique();
             builder.HasQueryFilter(t => !t.IsDeleted); // بيبين الناس اللي متشالتش بال soft delete
 
 
