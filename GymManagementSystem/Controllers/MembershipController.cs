@@ -1,10 +1,13 @@
 using GymManagementSystem.BLL.Services;
 using GymManagementSystem.BLL.ViewModels.Membership;
+using GymManagementSystem.DAL.Identity;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace GymManagementSystem.PL.Controllers
 {
+    [Authorize(Roles = AppRoles.Admin)]
     public class MembershipController(IMembershipService membershipService) : Controller
     {
         [HttpGet]

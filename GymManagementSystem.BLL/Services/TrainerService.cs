@@ -16,9 +16,13 @@ using System.Threading.Tasks;
 
 namespace GymManagementSystem.BLL.Services
 {
-    public class TrainerService(IUnitOfWork unitOfWork, ILogger<TrainerService> logger) : ITrainerService
+    public class TrainerService(
+        IUnitOfWork unitOfWork,
+        IAccountService accountService,
+        ILogger<TrainerService> logger) : ITrainerService
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
+        private readonly IAccountService _accountService = accountService;
         private readonly ILogger<TrainerService> _logger = logger;
 
 
@@ -28,7 +32,7 @@ namespace GymManagementSystem.BLL.Services
             return trainers.Select(t => t.ToViewModel());
         }
 
-        public async Task<Result> CreateAsync(CreateTrainerViewModel viewModel, CancellationToken ct = default)
+        public async Task<Result> CreateAsync(CreateTrainerViewModel viewModel, string password, CancellationToken ct = default)
         {
             var email = viewModel.Email.Trim().ToLowerInvariant();
             var phone = viewModel.Phone.Trim();
@@ -47,12 +51,12 @@ namespace GymManagementSystem.BLL.Services
                 return Result.Failure("Phone number already exists.", nameof(CreateTrainerViewModel.Phone));
             }
             var trainer = viewModel.ToEntity(name, email, phone); // ربط ال trainer بال view model
-            await _unitOfWork.Trainers.AddAsync(trainer, ct);
-            var rowsAffected = await _unitOfWork.CompleteAsync(ct);
-            if (rowsAffected == 0)
+
+            // الـ AppUser والـ Trainer بيتعملوا مع بعض في service واحدة
+            var createResult = await _accountService.CreateTrainerWithAccountAsync(trainer, password, ct);
+            if (createResult.IsFailure)
             {
-                _logger.LogError("Failed to persist trainer {Email} in the database.", email);
-                return Result.Failure("Failed to add trainer.");
+                return createResult;
             }
 
             _logger.LogInformation("Trainer created successfully with ID: {TrainerId}", trainer.ID);
@@ -123,6 +127,16 @@ namespace GymManagementSystem.BLL.Services
                 return Result.Failure("Phone number already exists.", nameof(viewModel.Phone));
             }
 
+            // الـ login بيستخدم نفس الإيميل، فلازم يتغيّر مع البروفايل
+            if (isEmailChanged)
+            {
+                var emailResult = await _accountService.ChangeEmailAsync(trainer.AppUserId, normalizedEmail, cancellationToken);
+                if (emailResult.IsFailure)
+                {
+                    return emailResult;
+                }
+            }
+
             trainer.Email = normalizedEmail;
             trainer.Phone = normalizedPhone;
             trainer.Speciality = viewModel.Specialization;
@@ -173,6 +187,11 @@ namespace GymManagementSystem.BLL.Services
                 _logger.LogError("Failed to soft delete trainer ID: {TrainerId}", id);
                 return Result.Failure("Failed to delete trainer.");
             }
+
+            // البروفايل اتمسح (soft delete) → لازم نقفل الـ login بتاعه كمان
+            var disableResult = await _accountService.DisableAccountAsync(trainer.AppUserId, cancellationToken);
+            if (disableResult.IsFailure)
+                _logger.LogWarning("Could not disable the login for trainer ID: {TrainerId}", id);
 
             _logger.LogInformation("Trainer ID: {TrainerId} deleted successfully.", id);
             return Result.Success();

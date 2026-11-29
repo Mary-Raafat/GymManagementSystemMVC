@@ -1,10 +1,13 @@
 ﻿using GymManagementSystem.BLL.Services;
 using GymManagementSystem.BLL.ViewModels.Trainer;
+using GymManagementSystem.DAL.Identity;
 using GymManagementSystem.DAL.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GymManagementSystem.PL.Controllers
 {
+    [Authorize(Roles = AppRoles.Admin)]
     public class TrainerController(ITrainerService trainerService):Controller
     {
         public async Task<IActionResult> Index()
@@ -29,7 +32,7 @@ namespace GymManagementSystem.PL.Controllers
                 return View(viewModel);
             }
 
-            var result = await trainerService.CreateAsync(viewModel);
+            var result = await trainerService.CreateAsync(viewModel, viewModel.Password);
             if (result.IsFailure)
             {
                 ModelState.AddModelError(result.PropertyName ?? string.Empty, result.ErrorMessage ?? "An unexpected error occurred.");

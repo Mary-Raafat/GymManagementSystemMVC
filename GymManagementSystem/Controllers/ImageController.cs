@@ -1,4 +1,5 @@
 using GymManagementSystem.BLL.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GymManagementSystem.PL.Controllers
@@ -9,6 +10,7 @@ namespace GymManagementSystem.PL.Controllers
     /// الفحص ضد path traversal كله جوّه ImageService، فالمفتاح هنا بيتمرّ له كما هو.
     /// </summary>
     [Route("images")]
+    [Authorize]
     public class ImageController(IImageService imageService) : Controller
     {
         /// <summary>

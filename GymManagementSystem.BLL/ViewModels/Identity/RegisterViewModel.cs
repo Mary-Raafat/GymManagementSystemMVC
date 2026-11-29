@@ -11,7 +11,7 @@ namespace GymManagementSystem.BLL.ViewModels.Identity
     public class RegisterViewModel
     {
         [Required]
-        [StringLength(100)]
+        [StringLength(30)]
         public string Name { get; set; } = string.Empty;
 
         [Required]

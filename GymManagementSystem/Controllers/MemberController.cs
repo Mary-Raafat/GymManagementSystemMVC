@@ -2,11 +2,14 @@ using GymManagementSystem.BLL.Images;
 using GymManagementSystem.BLL.Services;
 using GymManagementSystem.BLL.ViewModels;
 using GymManagementSystem.BLL.ViewModels.Members;
+using GymManagementSystem.DAL.Identity;
 using GymManagementSystem.DAL.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GymManagementSystem.PL.Controllers
 {
+    [Authorize(Roles = AppRoles.Admin)]
     public class MemberController(IMemberService memberService) : Controller
     { 
 
@@ -47,7 +50,7 @@ namespace GymManagementSystem.PL.Controllers
                 }
                 : null;
 
-            var result = await memberService.CreateAsync(viewModel, upload, cancellationToken);
+            var result = await memberService.CreateAsync(viewModel, viewModel.Password, upload, cancellationToken);
             if (result.IsFailure)
             {
                 ModelState.AddModelError(result.PropertyName ?? string.Empty, result.ErrorMessage ?? "An unexpected error occurred.");
@@ -143,7 +146,8 @@ namespace GymManagementSystem.PL.Controllers
         }
 
         [HttpPost]
-       public async Task<IActionResult>DeleteConfirmed(int id, CancellationToken ct)
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult>DeleteConfirmed(int id, CancellationToken ct)
         {
             var result= await memberService.DeleteAsync(id, ct);
             if (!result.IsSuccess)

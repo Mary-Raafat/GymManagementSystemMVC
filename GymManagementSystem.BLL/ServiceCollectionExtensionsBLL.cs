@@ -19,6 +19,7 @@ namespace GymManagementSystem.DAL
         public static IServiceCollection AddGymManagementSystemBLL(this IServiceCollection services)
         {
             
+            services.AddScoped<IAccountService, AccountService>();
             services.AddScoped<IMemberService, MemberService>();      
             services.AddScoped<ITrainerService, TrainerService>();
             services.AddScoped<ISessionService, SessionService>();

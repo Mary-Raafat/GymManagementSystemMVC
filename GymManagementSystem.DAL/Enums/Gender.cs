@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace GymManagementSystem.DAL.Enums
 {
-    public  enum Gender
+    public enum Gender
     {
         Male=1, Female=2
     }

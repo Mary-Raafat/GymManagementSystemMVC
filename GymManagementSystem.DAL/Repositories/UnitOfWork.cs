@@ -3,6 +3,8 @@ using GymManagementSystem.DAL.Interfaces;
 using GymManagementSystem.DAL.Models;
 using GymManagementSystem.Dbcontexts;
 using GymManagementSystem.Models;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using System;
 using System.Collections.Concurrent;
 using System.Threading;
@@ -50,6 +52,26 @@ namespace GymManagementSystem.DAL.Repositories
         public Task<int> CompleteAsync(CancellationToken cancellationToken = default)
         {
             return _context.SaveChangesAsync(cancellationToken);
+        }
+
+        public void Detach(object entity)
+        {
+            ArgumentNullException.ThrowIfNull(entity);
+            _context.Entry(entity).State = EntityState.Detached;
+        }
+
+        public Task<IDbContextTransaction?> BeginTransactionAsync(CancellationToken cancellationToken = default)
+        {
+            // الـ InMemory provider (المستخدم في الاختبارات) مش بيدعم الـ transactions
+            if (!_context.Database.IsRelational())
+                return Task.FromResult<IDbContextTransaction?>(null);
+
+            return BeginRelationalTransactionAsync(cancellationToken);
+        }
+
+        private async Task<IDbContextTransaction?> BeginRelationalTransactionAsync(CancellationToken cancellationToken)
+        {
+            return await _context.Database.BeginTransactionAsync(cancellationToken);
         }
 
         public async ValueTask DisposeAsync()

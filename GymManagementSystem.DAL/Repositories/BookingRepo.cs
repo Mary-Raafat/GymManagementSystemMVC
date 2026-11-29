@@ -27,5 +27,10 @@ namespace GymManagementSystem.DAL.Repositories
                             && b.Session.StartDate < endDate
                             && b.Session.EndDate > startDate, ct);
         }
+
+        public Task<int> CountForSessionAsync(int sessionId, CancellationToken ct = default)
+        {
+            return _context.Bookings.CountAsync(b => b.SessionId == sessionId, ct);
+        }
     }
 }

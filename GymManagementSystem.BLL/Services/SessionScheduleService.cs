@@ -54,9 +54,17 @@ namespace GymManagementSystem.BLL.Services
 
         public async Task<Result> BookMemberAsync(BookSessionViewModel viewModel, CancellationToken ct = default)
         {
+            // الـ transaction + قفل صف الحصة بيمنعوا طلبين في نفس اللحظة
+            // من إنهم يقروا نفس عدد الحجوزات ويعدّوا السعة.
+            await using var transaction = await _unitOfWork.BeginTransactionAsync(ct);
+
+            await _unitOfWork.Sessions.LockSessionRowAsync(viewModel.SessionId, ct);
+
+            // بنقرا الحصة بعد القفل عشان العدد يكون محدّث ومتتبَّع (tracked)
             var session = await _unitOfWork.Sessions.GetByIdAsync(
                 id: viewModel.SessionId,
                 include: query => query.Include(s => s.Bookings),
+                trackChanges: true,
                 cancellationToken: ct);
 
             if (session == null)
@@ -71,7 +79,9 @@ namespace GymManagementSystem.BLL.Services
                 return Result.Failure("Cannot book into a completed session.");
             }
 
-            if (session.Bookings.Count >= session.Capacity)
+            // العدد من الـ database نفسه (بعد القفل) مش من snapshot قديم
+            var bookedCount = await _unitOfWork.Bookings.CountForSessionAsync(viewModel.SessionId, ct);
+            if (bookedCount >= session.Capacity)
             {
                 _logger.LogWarning("Booking failed: Session ID {SessionId} has reached maximum capacity of {Capacity}.", viewModel.SessionId, session.Capacity);
                 return Result.Failure("This session has reached maximum capacity.");
@@ -84,13 +94,20 @@ namespace GymManagementSystem.BLL.Services
                 return Result.Failure("Member not found.", nameof(viewModel.MemberId));
             }
 
+            // الاشتراك لازم يكون فعّال وقت الحصة نفسها، مش وقت الحجز بس
+            if (!await _unitOfWork.Memberships.HasActiveMembershipOnAsync(member.ID, session.StartDate, ct))
+            {
+                _logger.LogWarning("Booking failed: Member ID {MemberId} has no active membership covering {StartDate}.", viewModel.MemberId, session.StartDate);
+                return Result.Failure("Member does not have an active membership covering this session.", nameof(viewModel.MemberId));
+            }
+
             if (await _unitOfWork.Bookings.IsMemberBookedInSessionAsync(viewModel.MemberId, viewModel.SessionId, ct))
             {
                 _logger.LogWarning("Booking failed: Member ID {MemberId} is already booked in session ID {SessionId}.", viewModel.MemberId, viewModel.SessionId);
                 return Result.Failure("Member is already booked in this session.", nameof(viewModel.MemberId));
             }
 
-            if (await _unitOfWork.Bookings .HasMemberConflictBookingAsync(viewModel.MemberId, session.StartDate, session.EndDate, ct))
+            if (await _unitOfWork.Bookings.HasMemberConflictBookingAsync(viewModel.MemberId, session.StartDate, session.EndDate, ct))
             {
                 _logger.LogWarning("Booking failed: Member ID {MemberId} has a schedule conflict between {StartDate} and {EndDate}.", viewModel.MemberId, session.StartDate, session.EndDate);
                 return Result.Failure("Member already has another booking during this time.", nameof(viewModel.MemberId));
@@ -105,6 +122,9 @@ namespace GymManagementSystem.BLL.Services
                 _logger.LogError("Failed to persist booking for member ID {MemberId} in session ID {SessionId}.", viewModel.MemberId, viewModel.SessionId);
                 return Result.Failure("Failed to complete booking.");
             }
+
+            if (transaction is not null)
+                await transaction.CommitAsync(ct);
 
             _logger.LogInformation("Member ID {MemberId} successfully booked into session ID {SessionId}.", viewModel.MemberId, viewModel.SessionId);
             return Result.Success();

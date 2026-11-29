@@ -50,5 +50,16 @@ namespace GymManagementSystem.BLL.ViewModels.Members
 
         [Required(ErrorMessage = "Health record is required")]
         public CreateHealthRecordViewModel HealthRecordViewModel { get; set; } = default!;
+
+        // كل عضو لازم يكون له login، فالإدارة بتحدد كلمة السر الأولية
+        [Required(ErrorMessage = "Initial password is required")]
+        [StringLength(100, MinimumLength = 8, ErrorMessage = "Password must be at least 8 characters")]
+        [DataType(DataType.Password)]
+        public string Password { get; set; } = default!;
+
+        [Required(ErrorMessage = "Please confirm the password")]
+        [Compare(nameof(Password), ErrorMessage = "Passwords do not match.")]
+        [DataType(DataType.Password)]
+        public string ConfirmPassword { get; set; } = default!;
     }
 }

@@ -51,13 +51,19 @@ namespace GymManagementSystem.BLL.Services
                 return Result.Failure("Selected plan is currently inactive.", nameof(CreateMembershipViewModel.PlanId));
             }
 
-            if (await _unitOfWork.Memberships.HasActiveMembershipAsync(viewModel.MemberId, ct))
+            // الـ EndDate حصري (exclusive): اشتراك 30 يوم بدأ 1 نوفمبر بيغطي لحد
+            // 30 نوفمبر 23:59 وبينتهي 1 ديسمبر 00:00 — نفس تعريف الـ repo بالظبط.
+            var endDate = viewModel.StartDate.AddDays(plan.DurationDays);
+
+            // المقارنة بالفترة الجديدة نفسها: اشتراك قديم منتهي أو اشتراك هيبدأ بعد
+            // الفترة دي مش تعارض، لكن أي تقاطع مع الفترة الجديدة بيمنع الإنشاء.
+            if (await _unitOfWork.Memberships.HasOverlappingMembershipAsync(
+                    viewModel.MemberId, viewModel.StartDate, endDate, ct))
             {
-                _logger.LogWarning("Membership creation failed: Member ID {MemberId} already has an active membership.", viewModel.MemberId);
-                return Result.Failure("This member already has an active membership.", nameof(CreateMembershipViewModel.MemberId));
+                _logger.LogWarning("Membership creation failed: Member ID {MemberId} already has an overlapping membership.", viewModel.MemberId);
+                return Result.Failure("This member already has a membership covering this period.", nameof(CreateMembershipViewModel.MemberId));
             }
 
-            var endDate = viewModel.StartDate.AddDays(plan.DurationDays);
             var membership = viewModel.ToEntity(endDate);
 
             await _unitOfWork.Memberships.AddAsync(membership, ct);

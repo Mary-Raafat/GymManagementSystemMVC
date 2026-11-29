@@ -1,11 +1,14 @@
 using GymManagementSystem.BLL.Services;
 using GymManagementSystem.BLL.ViewModels.Membership;
 using GymManagementSystem.BLL.ViewModels.SessionSchedule;
+using GymManagementSystem.DAL.Identity;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace GymManagementSystem.PL.Controllers
 {
+    [Authorize(Roles = AppRoles.Admin)]
     public class SessionScheduleController(ISessionScheduleService scheduleService) : Controller
     {
         [HttpGet]

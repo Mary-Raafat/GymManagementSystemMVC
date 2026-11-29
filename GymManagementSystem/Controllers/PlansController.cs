@@ -1,9 +1,12 @@
 using GymManagementSystem.BLL.Services;
 using GymManagementSystem.BLL.ViewModels.Plan;
+using GymManagementSystem.DAL.Identity;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GymManagementSystem.PL.Controllers
 {
+    [Authorize(Roles = AppRoles.Admin)]
     public class PlansController(IPlanService planService) : Controller
     {
         // GET: /Plans/

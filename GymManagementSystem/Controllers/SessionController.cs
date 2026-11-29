@@ -1,10 +1,13 @@
 using GymManagementSystem.BLL.Services;
 using GymManagementSystem.BLL.ViewModels.Session;
+using GymManagementSystem.DAL.Identity;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace GymManagementSystem.PL.Controllers
 {
+    [Authorize(Roles = AppRoles.Admin)]
     public class SessionController(ISessionService sessionService) : Controller
     {
         [HttpGet]

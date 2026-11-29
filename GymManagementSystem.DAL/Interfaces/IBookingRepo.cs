@@ -9,5 +9,8 @@ namespace GymManagementSystem.DAL.Interfaces
     {
         Task<bool> IsMemberBookedInSessionAsync(int memberId, int sessionId, CancellationToken ct = default);
         Task<bool> HasMemberConflictBookingAsync(int memberId, DateTime startDate, DateTime endDate, CancellationToken ct = default);
+
+        /// <summary>عدد الحجوزات الحالية على الحصة (اللي مش متشالة).</summary>
+        Task<int> CountForSessionAsync(int sessionId, CancellationToken ct = default);
     }
 }

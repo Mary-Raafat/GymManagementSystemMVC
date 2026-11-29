@@ -53,6 +53,17 @@ namespace GymManagementSystem.BLL.ViewModels.Trainer
         [Required(ErrorMessage = "Specialization is required")]
         public Speciality Specialization { get; set; }
 
+        // كل مدرب لازم يكون له login، فالإدارة بتحدد كلمة السر الأولية
+        [Required(ErrorMessage = "Initial password is required")]
+        [StringLength(100, MinimumLength = 8, ErrorMessage = "Password must be at least 8 characters")]
+        [DataType(DataType.Password)]
+        public string Password { get; set; } = default!;
+
+        [Required(ErrorMessage = "Please confirm the password")]
+        [Compare(nameof(Password), ErrorMessage = "Passwords do not match.")]
+        [DataType(DataType.Password)]
+        public string ConfirmPassword { get; set; } = default!;
+
 
 
     }

@@ -18,10 +18,12 @@ namespace GymManagementSystem.BLL.Services
     public class MemberService(
         IUnitOfWork unitOfWork,
         IImageService imageService,
+        IAccountService accountService,
         ILogger<MemberService> logger) : IMemberService
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IImageService _imageService = imageService;
+        private readonly IAccountService _accountService = accountService;
         private readonly ILogger<MemberService> _logger = logger;
 
         public async Task<IEnumerable<MemberViewModel>> GetAllAsync(CancellationToken ct = default)
@@ -32,6 +34,7 @@ namespace GymManagementSystem.BLL.Services
         }
         public async Task<Result> CreateAsync(
             CreateMemberViewModel viewModel,
+            string password,
             ImageUpload? photo = null,
             CancellationToken ct = default)
         {
@@ -75,29 +78,14 @@ namespace GymManagementSystem.BLL.Services
                 member.Photo = savedImageKey;
             }
 
-            try
-            {
-                await _unitOfWork.Members.AddAsync(member, ct);
-                var rowsAffected = await _unitOfWork.CompleteAsync(ct);
-
-                if (rowsAffected == 0)
-                {
-                    _logger.LogError("Failed to persist new member {Email} in the database.", email);
-                    await DeleteImageQuietlyAsync(savedImageKey, ct);
-                    return Result.Failure("Failed to add member.");
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                await DeleteImageQuietlyAsync(savedImageKey, CancellationToken.None);
-                throw;
-            }
-            catch (Exception exception)
+            // الـ AppUser والـ Member بيتعملوا مع بعض في service واحدة،
+            // ولو البروفايل فشل الـ account بيترجع (rollback) جوه الـ service.
+            var createResult = await _accountService.CreateMemberWithAccountAsync(member, password, ct);
+            if (createResult.IsFailure)
             {
                 // الصورة اتحفظت والـ DB فشل → نمسحها فورًا بدل ما تفضل ملف يتيم
-                _logger.LogError(exception, "Failed to persist new member {Email} in the database.", email);
                 await DeleteImageQuietlyAsync(savedImageKey, ct);
-                return Result.Failure("Failed to add member.");
+                return createResult;
             }
 
             _logger.LogInformation("Member created successfully with ID: {MemberId}", member.ID);
@@ -122,8 +110,10 @@ namespace GymManagementSystem.BLL.Services
                 return null;
             }
 
-            var today = DateTime.Today;
-            Membership? activeMembership = member.Memberships.FirstOrDefault(m => m.EndDate >= today);
+            // اشتراك فعّال = بدأ بالفعل ولسه مخلصش دلوقتي (الـ EndDate حصري)
+            var now = DateTime.UtcNow;
+            Membership? activeMembership = member.Memberships
+                .FirstOrDefault(m => m.StartDate <= now && m.EndDate > now);
 
             return member.ToDetailsViewModel(activeMembership);
            
@@ -230,6 +220,17 @@ namespace GymManagementSystem.BLL.Services
 
             var previousImageKey = member.Photo;
 
+            // الـ login بيستخدم نفس الإيميل، فلازم يتغيّر مع البروفايل بدل ما الدخول يتكسر
+            if (isEmailChanged)
+            {
+                var emailResult = await _accountService.ChangeEmailAsync(member.AppUserId, normalizedEmail, cancellationToken);
+                if (emailResult.IsFailure)
+                {
+                    await RestoreImageAfterFailedUpdateAsync(newImageKey, cancellationToken);
+                    return emailResult;
+                }
+            }
+
             member.Email = normalizedEmail;
             member.Phone = normalizedPhone;
             member.Address = new Address
@@ -318,6 +319,11 @@ namespace GymManagementSystem.BLL.Services
                 member.Photo = imageKey; // رجّعنا الـ in-memory state لأن مفيش حاجة اتغيّرت فعليًا
                 return Result.Failure("Failed to delete member.");
             }
+
+            // البروفايل اتمسح (soft delete) → لازم نقفل الـ login بتاعه كمان
+            var disableResult = await _accountService.DisableAccountAsync(member.AppUserId, cancellationToken);
+            if (disableResult.IsFailure)
+                _logger.LogWarning("Could not disable the login for member ID: {MemberId}", id);
 
             // الصورة مبقاش ليها صاحب → نمسحها من القرص
             await DeleteImageQuietlyAsync(imageKey, cancellationToken);

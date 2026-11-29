@@ -12,7 +12,7 @@ namespace GymManagementSystem.BLL.Services
     public interface ITrainerService
     {
         Task<IEnumerable<TrainerViewModel>> GetAllAsync(CancellationToken ct = default);
-        Task<Result> CreateAsync(CreateTrainerViewModel viewModel, CancellationToken ct = default);
+        Task<Result> CreateAsync(CreateTrainerViewModel viewModel, string password, CancellationToken ct = default);
         Task<TrainerDetailsViewModel?> GetDetailsAsync(int id,  CancellationToken ct = default);
 
         Task<EditTrainerViewModel?> GetForEditAsync(int id, CancellationToken ct = default);

@@ -24,5 +24,16 @@ namespace GymManagementSystem.DAL.Repositories
                             && s.StartDate < endDate
                             && s.EndDate > startDate, ct);
         }
+
+        public async Task LockSessionRowAsync(int sessionId, CancellationToken ct = default)
+        {
+            // القفل ده SQL Server-specific؛ باقي الـ providers (زي الـ InMemory في الاختبارات)
+            // مش محتاجينه ومش هيفهموه.
+            if (!_context.Database.IsSqlServer())
+                return;
+
+            await _context.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT 1 FROM [Sessions] WITH (UPDLOCK, HOLDLOCK) WHERE [ID] = {sessionId}", ct);
+        }
     }
 }

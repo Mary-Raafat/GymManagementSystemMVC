@@ -1,4 +1,4 @@
-using GymManagementSystem.DAL.Enums;
+﻿using GymManagementSystem.DAL.Enums;
 using GymManagementSystem.DAL.Identity;
 using GymManagementSystem.DAL.Models;
 using GymManagementSystem.DAL.Models.ValueOfObjects;
@@ -10,18 +10,31 @@ namespace GymManagementSystem.DAL.Data
 {
     public static class GymUserseeder
     {
+        private const string AdminEmail = "admin@gym.com";
+
         public static async Task SeedGymUsers(GymContext context, UserManager<AppUser> userManager)
+        {
+            await SeedMemberAndTrainerProfilesAsync(context, userManager);
+
+            // الأدمن ليه Check مستقل على إيميله، مش على وجود أي مستخدم في الجدول.
+            // قبل كده كان AnyAsync() بيطلع من الميثود كلها، فأي Member/Trainer موجود
+            // كان بيمنع إنشاء الأدمن نهائيًا.
+            await SeedAdminAsync(userManager);
+        }
+
+        private static async Task SeedMemberAndTrainerProfilesAsync(GymContext context, UserManager<AppUser> userManager)
         {
             if (await context.GymUsers.AnyAsync())
                 return;
-           
-            // كل entry فيه AppUser + Password + GymUser مربوطين ببعض
+
+            // كل entry فيه AppUser + Password + GymUser + Role مربوطين ببعض
             var seedData = new[]
             {
                 new
                 {
                     AppUser  = new AppUser { UserName = "ahmed@gmail.com", Email = "ahmed@gmail.com", IsActive = true },
                     Password = "P@ssw0rd123",
+                    Role     = AppRoles.Member,
                     GymUser  = (User)new Member
                     {
                         Name        = "Ahmed Mohamed",
@@ -38,6 +51,7 @@ namespace GymManagementSystem.DAL.Data
                 {
                     AppUser  = new AppUser { UserName = "sara@gmail.com", Email = "sara@gmail.com", IsActive = true },
                     Password = "P@ssw0rd123",
+                    Role     = AppRoles.Member,
                     GymUser  = (User)new Member
                     {
                         Name        = "Sara Ali",
@@ -54,6 +68,7 @@ namespace GymManagementSystem.DAL.Data
                 {
                     AppUser  = new AppUser { UserName = "omar@gmail.com", Email = "omar@gmail.com", IsActive = true },
                     Password = "P@ssw0rd123",
+                    Role     = AppRoles.Member,
                     GymUser  = (User)new Member
                     {
                         Name        = "Omar Hassan",
@@ -70,6 +85,7 @@ namespace GymManagementSystem.DAL.Data
                 {
                     AppUser  = new AppUser { UserName = "trainer1@gmail.com", Email = "trainer1@gmail.com", IsActive = true },
                     Password = "P@ssw0rd123",
+                    Role     = AppRoles.Trainer,
                     GymUser  = (User)new Trainer
                     {
                         Name        = "Mohamed Adel",
@@ -86,6 +102,7 @@ namespace GymManagementSystem.DAL.Data
                 {
                     AppUser  = new AppUser { UserName = "trainer2@gmail.com", Email = "trainer2@gmail.com", IsActive = true },
                     Password = "P@ssw0rd123",
+                    Role     = AppRoles.Trainer,
                     GymUser  = (User)new Trainer
                     {
                         Name        = "Mona Samy",
@@ -110,13 +127,55 @@ namespace GymManagementSystem.DAL.Data
                     throw new Exception($"Failed to create AppUser '{entry.AppUser.UserName}': {errors}");
                 }
 
-                // 2. اربط الـ GymUser بالـ AppUser.Id اللي اتولّد
+                // 2. اربط الدور بالـ account
+                var roleResult = await userManager.AddToRoleAsync(entry.AppUser, entry.Role);
+                if (!roleResult.Succeeded)
+                {
+                    var errors = string.Join(", ", roleResult.Errors.Select(e => e.Description));
+                    throw new Exception($"Failed to assign role '{entry.Role}' to '{entry.AppUser.UserName}': {errors}");
+                }
+
+                // 3. اربط الـ GymUser بالـ AppUser.Id اللي اتولّد
                 entry.GymUser.AppUserId = entry.AppUser.Id;
                 await context.GymUsers.AddAsync(entry.GymUser);
             }
 
             await context.SaveChangesAsync();
         }
+
+        // الأدمن مالوش profile (Member/Trainer) — الـ FK على GymUsers مش على AppUsers
+        // idempotent: بنسأل على إيميل الأدمن نفسه، فلو موجود بنتأكد بس إن الدور متسند ليه،
+        // ولو مش موجود بينشأ حتى لو الـ GymUsers فيها ألف عضو ومدرب.
+        private static async Task SeedAdminAsync(UserManager<AppUser> userManager)
+        {
+            var admin = await userManager.FindByEmailAsync(AdminEmail);
+
+            if (admin is null)
+            {
+                admin = new AppUser
+                {
+                    UserName = AdminEmail,
+                    Email    = AdminEmail,
+                    IsActive = true
+                };
+
+                var result = await userManager.CreateAsync(admin, "P@ssw0rd123");
+                if (!result.Succeeded)
+                {
+                    var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+                    throw new Exception($"Failed to create admin account: {errors}");
+                }
+            }
+
+            if (await userManager.IsInRoleAsync(admin, AppRoles.Admin))
+                return;
+
+            var roleResult = await userManager.AddToRoleAsync(admin, AppRoles.Admin);
+            if (!roleResult.Succeeded)
+            {
+                var errors = string.Join(", ", roleResult.Errors.Select(e => e.Description));
+                throw new Exception($"Failed to assign admin role: {errors}");
+            }
+        }
     }
 }
-

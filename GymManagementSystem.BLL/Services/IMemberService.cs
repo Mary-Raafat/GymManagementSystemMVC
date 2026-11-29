@@ -13,8 +13,9 @@ namespace GymManagementSystem.BLL.Services
     public interface IMemberService
     {
          Task<IEnumerable<MemberViewModel>> GetAllAsync(CancellationToken ct = default);
+        /// <param name="password">كلمة السر الأولية للـ login بتاع العضو (كل عضو لازم يكون له AppUser).</param>
         /// <param name="photo">صورة العضو (اختيارية) — الـ Controller هو اللي بيحوّل الـ IFormFile لـ ImageUpload.</param>
-        Task<Result> CreateAsync(CreateMemberViewModel viewModel, ImageUpload? photo = null, CancellationToken ct = default);
+        Task<Result> CreateAsync(CreateMemberViewModel viewModel, string password, ImageUpload? photo = null, CancellationToken ct = default);
 
          Task<MemberDetailsViewModel?> GetDetailsAsync(int id, CancellationToken ct = default);
          Task<HealthRecordDetailsViewModel?> GetHealthRecordDetailsAsync(int memberId, CancellationToken ct = default);
