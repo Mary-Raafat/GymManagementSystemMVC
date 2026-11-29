@@ -363,3 +363,20 @@ MigrationBackup/
 FodyWeavers.xsd
 # App uploads (runtime image storage)
 GymManagementSystem/uploads/
+
+# Freebuff / local tooling
+.freebuff/
+
+# NuGet local cache & config files
+NuGet/
+nuget.config
+
+# Node package manifests & modules
+node_modules/
+package.json
+package-lock.json
+
+# Local SDK pinning & scratch build logs
+global.json
+restore_err.txt
+inf_build.txt
