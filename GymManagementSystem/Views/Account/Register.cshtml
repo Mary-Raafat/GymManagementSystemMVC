@@ -97,6 +97,55 @@
                             </div>
                         </div>
 
+                        <!-- Address -->
+                        <div class="section-header mb-3 mt-4">
+                            <h5 class="text-primary fw-bold">
+                                <i class="bi bi-geo-alt me-2"></i>Address
+                            </h5>
+                            <hr class="mt-2">
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-12 col-md-6">
+                                <label asp-for="City" class="form-label fw-semibold">
+                                    City <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-primary-color border-end-0">
+                                        <i class="bi bi-building"></i>
+                                    </span>
+                                    <input asp-for="City" class="form-control border-start-0" placeholder="e.g. Cairo" />
+                                </div>
+                                <span asp-validation-for="City" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label asp-for="Street" class="form-label fw-semibold">
+                                    Street <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-primary-color border-end-0">
+                                        <i class="bi bi-signpost"></i>
+                                    </span>
+                                    <input asp-for="Street" class="form-control border-start-0" placeholder="e.g. Nile Street" />
+                                </div>
+                                <span asp-validation-for="Street" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label asp-for="BuildingNumber" class="form-label fw-semibold">
+                                    Building Number <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-primary-color border-end-0">
+                                        <i class="bi bi-hash"></i>
+                                    </span>
+                                    <input asp-for="BuildingNumber" type="number" min="1" max="9000" class="form-control border-start-0" placeholder="e.g. 12" />
+                                </div>
+                                <span asp-validation-for="BuildingNumber" class="text-danger small"></span>
+                            </div>
+                        </div>
+
                         <!-- Account Security -->
                         <div class="section-header mb-3 mt-4">
                             <h5 class="text-primary fw-bold">

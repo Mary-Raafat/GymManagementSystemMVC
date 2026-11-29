@@ -29,6 +29,19 @@ namespace GymManagementSystem.BLL.ViewModels.Identity
         [Required]
         public Gender Gender { get; set; }
 
+        // العنوان إجباري في الداتابيز (City/Street أعمدة NOT NULL) فالفورم لازم ياخده
+        [Required(ErrorMessage = "Building Number Is Required")]
+        [Range(1, 9000, ErrorMessage = "Building Number must be greater than 0")]
+        public int BuildingNumber { get; set; }
+
+        [Required(ErrorMessage = "City Is Required")]
+        [StringLength(100, MinimumLength = 2, ErrorMessage = "City must be between 2 and 100 characters")]
+        public string City { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Street Is Required")]
+        [StringLength(150, MinimumLength = 2, ErrorMessage = "Street must be between 2 and 150 characters")]
+        public string Street { get; set; } = string.Empty;
+
         [Required]
         [StringLength(100, MinimumLength = 8)]
         [DataType(DataType.Password)]

@@ -4,6 +4,7 @@ using GymManagementSystem.DAL.Enums;
 using GymManagementSystem.DAL.Identity;
 using GymManagementSystem.DAL.Interfaces;
 using GymManagementSystem.DAL.Models;
+using GymManagementSystem.DAL.Models.ValueOfObjects;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
@@ -49,7 +50,14 @@ namespace GymManagementSystem.BLL.Services
                 Phone = phone,
                 DateOfBirth = model.DateOfBirth,
                 Gender = model.Gender,
-                JoinDate = DateTime.UtcNow
+                JoinDate = DateTime.UtcNow,
+                // Address ملكية (owned type) وأعمدتها NOT NULL، فمن غيرها الـ INSERT بيفشل
+                Address = new Address
+                {
+                    City = model.City.Trim(),
+                    Street = model.Street.Trim(),
+                    BuildingNumber = model.BuildingNumber
+                }
             };
 
             return await CreateWithAccountAsync(
